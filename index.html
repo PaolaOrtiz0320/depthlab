@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DepthLab XR — Stereo Gallery</title>
 
-    <!-- Favicon: coloca tu icono en /img/favicon.png o /img/favicon.ico -->
+    <!-- Favicon -->
     <link rel="icon" href="img/lentes.png" />
 
     <!-- Google Fonts & Bootstrap -->
@@ -17,6 +17,85 @@
 
     <!-- Tus estilos -->
     <link href="css/style.css" rel="stylesheet" />
+
+    <!-- Ajustes móviles + modo inmersivo (mínimos necesarios) -->
+    <style>
+        .eye-img,
+        .ana-ready,
+        .ana-view {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            width: auto;
+            height: auto;
+            max-height: 70vh;
+            object-fit: contain;
+            border-radius: .75rem;
+        }
+
+        @media (max-width:576px) {
+
+            .eye-img,
+            .ana-ready,
+            .ana-view {
+                max-height: 82vh;
+            }
+
+            #thumbRow {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: .5rem;
+                overflow-x: auto;
+                padding-bottom: .5rem;
+            }
+
+            #thumbRow .col-4,
+            #thumbRow .col-sm-3,
+            #thumbRow .col-md-2,
+            #thumbRow .col-lg-2 {
+                flex: 0 0 auto;
+                width: 28%;
+            }
+        }
+
+        @media (orientation:landscape) {
+
+            .eye-img,
+            .ana-ready,
+            .ana-view {
+                max-height: 88vh;
+            }
+        }
+
+        /* Modo inmersivo (fallback iOS) */
+        body.immersive {
+            overflow: hidden;
+        }
+
+        body.immersive .navbar,
+        body.immersive footer,
+        body.immersive #help {
+            display: none !important;
+        }
+
+        body.immersive #stereoCarousel {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000;
+            padding: 0 !important;
+        }
+
+        body.immersive #stereoCarousel .carousel-caption-custom {
+            display: none !important;
+        }
+
+        body.immersive #stereoCarousel .eye-img,
+        body.immersive #stereoCarousel .ana-ready,
+        body.immersive #stereoCarousel .ana-view {
+            max-height: 100vh !important;
+        }
+    </style>
 </head>
 
 <body>
@@ -74,7 +153,7 @@
                         </div>
                     </div>
                     <div class="mt-3 small text-light opacity-75">
-                        Sugerencia: usa <span class="kbd">F</span> pantalla completa ·
+                        Sugerencia: toca la imagen o pulsa <span class="kbd">F</span> para pantalla completa ·
                         <span class="kbd">←</span>/<span class="kbd">→</span> navegar
                     </div>
                 </div>
@@ -101,7 +180,8 @@
     <!-- Viewer -->
     <main class="container" id="galeria">
         <div class="glass p-3 p-md-4">
-          <div id="stereoCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="10000">
+            <div id="stereoCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="10000"
+                data-bs-touch="true">
                 <div class="carousel-indicators" id="carouselIndicators"></div>
                 <div class="carousel-inner" id="carouselInner"></div>
                 <button class="carousel-control-prev" type="button" data-bs-target="#stereoCarousel"
@@ -139,7 +219,6 @@
                 </div>
             </div>
         </section>
-
     </main>
 
     <!-- Footer -->

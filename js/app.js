@@ -1,6 +1,7 @@
 // =========================
-// js/app.js — SBS por slide (L y R en slides separados) + Anaglifo (ready/Canvas)
-// Auto-slide 10s • Fullscreen del carrusel • Flechas en fullscreen
+// js/app.js — SBS por slide (L y R separados) + Anaglifo (ready/Canvas)
+// Auto-slide 10s • Fullscreen del carrusel (Android/desktop) • Modo inmersivo iOS
+// Tap en imagen = entrar/salir
 // =========================
 
 // 1) Configura aquí tus 15 sets (cada uno con L, R y opcional ANA listo)
@@ -37,6 +38,19 @@ const indicators = document.getElementById('carouselIndicators');
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
+// Altura real en móviles (corrige la barra del navegador)
+function setRealVh(){
+  document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px');
+}
+setRealVh();
+window.addEventListener('resize', setRealVh);
+window.addEventListener('orientationchange', () => setTimeout(setRealVh, 250));
+
+// ¿Hay Fullscreen API usable?
+function canNativeFullscreen(){
+  return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+
 // 3) Build UI
 buildSlidesSeparated();   // crea 2 slides por set: ojo L y ojo R
 buildThumbsSeparated();   // miniaturas L/R
@@ -66,15 +80,13 @@ function makeEyeSlide({setIndex, eye, eyeSrc, mateSrc, ana, active}){
   slide.className = 'carousel-item' + (active ? ' active' : '');
   const capId = `capMode-${setIndex}-${eye}`;
 
-  // Contenedor: imagen visible para SBS + fuentes ocultas para anaglifo/canvas
   const coreHTML = `
     <div class="sbs-container" data-set="${setIndex}" data-eye="${eye}">
-      <img class="eye-img" src="${eyeSrc}" alt="${items[setIndex].title} (${eye})" loading="lazy"
-           style="max-height:70vh; width:auto; border-radius:.75rem; display:block; margin:auto;" />
+      <img class="eye-img" src="${eyeSrc}" alt="${items[setIndex].title} (${eye})" loading="lazy" />
       <img class="left-src"  src="${items[setIndex].left}"  alt="src L" loading="lazy" style="display:none" />
       <img class="right-src" src="${items[setIndex].right}" alt="src R" loading="lazy" style="display:none" />
-      ${ana ? `<img src="${ana}" alt="${items[setIndex].title} (Anaglifo listo)" class="ana-ready" style="display:none; max-height:70vh; width:auto; border-radius:.75rem" loading="lazy" />` : ''}
-      <canvas class="ana-view" style="display:none; max-height:70vh; width:auto; border-radius:.75rem"></canvas>
+      ${ana ? `<img src="${ana}" alt="${items[setIndex].title} (Anaglifo listo)" class="ana-ready" style="display:none" loading="lazy" />` : ''}
+      <canvas class="ana-view" style="display:none"></canvas>
     </div>`;
 
   slide.innerHTML = `
@@ -89,9 +101,7 @@ function makeEyeSlide({setIndex, eye, eyeSrc, mateSrc, ana, active}){
 function buildThumbsSeparated(){
   thumbRow.innerHTML = '';
   items.forEach((p, i) => {
-    // thumb L
-    thumbRow.appendChild(makeThumb(i*2, p.left, `${p.title} (L)`));
-    // thumb R
+    thumbRow.appendChild(makeThumb(i*2,   p.left,  `${p.title} (L)`));
     thumbRow.appendChild(makeThumb(i*2+1, p.right, `${p.title} (R)`));
   });
 }
@@ -108,7 +118,7 @@ function makeThumb(slideIndex, src, title){
 function buildIndicatorsSeparated(){
   indicators.innerHTML = '';
   const totalSlides = items.length * 2;
-  for(let i=0;i<totalSlides;i++){
+  for(let i=0; i<totalSlides; i++){
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('data-bs-target', '#stereoCarousel');
@@ -143,13 +153,11 @@ function setMode(mode){
     const tag    = slide.querySelector(`#capMode-${setIdx}-${eye}`);
 
     if(mode === 'sbs'){
-      // Mostrar SOLO una imagen (del ojo del slide)
       eyeImg.style.display   = 'block';
       if(anaCanvas) anaCanvas.style.display = 'none';
       if(anaReady)  anaReady.style.display  = 'none';
       if(tag) tag.textContent = `Modo: SBS · Ojo ${eye}`;
     } else {
-      // Anaglifo: ocultar eye y mostrar ana-ready o canvas
       eyeImg.style.display = 'none';
       if(anaReady){
         anaReady.style.display = 'block';
@@ -191,25 +199,44 @@ function onKeyDown(e){
 }
 window.addEventListener('keydown', onKeyDown, true);
 
-// Enfoca el elemento fullscreen para flechas
+// Tap en la imagen activa para entrar/salir de fullscreen en móvil
+inner.addEventListener('click', (e) => {
+  const onImg = e.target.closest('.eye-img, .ana-ready, .ana-view');
+  if (onImg) toggleFullscreen();
+});
+
+// Enfoca el elemento fullscreen para flechas y recalcula vh
 document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement) {
     document.fullscreenElement.setAttribute('tabindex','-1');
     document.fullscreenElement.focus({preventScroll:true});
   }
+  setTimeout(setRealVh, 250);
 });
 
-// Fullscreen del carrusel (estable para navegar con flechas)
+// Fullscreen estable (Android/desktop) + fallback inmersivo (iOS)
 function toggleFullscreen(){
   const target = carouselEl;
-  if (!document.fullscreenElement){
-    if (target.requestFullscreen) target.requestFullscreen();
-    else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+
+  // Fullscreen nativo si está disponible
+  if (canNativeFullscreen()){
+    if (!document.fullscreenElement){
+      (target.requestFullscreen || target.webkitRequestFullscreen || Function.prototype).call(target);
+      target.setAttribute('tabindex','-1');
+      target.focus({preventScroll:true});
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || Function.prototype).call(document);
+    }
+    return;
+  }
+
+  // Fallback iOS: modo inmersivo
+  if (!document.body.classList.contains('immersive')){
+    document.body.classList.add('immersive');
     target.setAttribute('tabindex','-1');
     target.focus({preventScroll:true});
   } else {
-    if (document.exitFullscreen) document.exitFullscreen();
-    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    document.body.classList.remove('immersive');
   }
 }
 
