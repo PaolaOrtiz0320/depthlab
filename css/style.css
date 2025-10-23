@@ -80,28 +80,32 @@ footer a{color:#c9d8ff}
   background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.45) 45%, rgba(0,0,0,.65) 100%);
   border-radius:.75rem;
 }
-
-/* Cuando el carrusel está en fullscreen, que ocupe todo y ocultar UI extra */
-#stereoCarousel:fullscreen {
-  background: #000;
-}
-#stereoCarousel:fullscreen .carousel-caption-custom,
-#stereoCarousel:fullscreen .carousel-control-prev,
-#stereoCarousel:fullscreen .carousel-control-next {
-  /* si quieres ocultar captions/controles, comenta estas líneas si prefieres verlos */
-  display: none !important;
-}
-#stereoCarousel:fullscreen .sbs-container img,
-#stereoCarousel:fullscreen .sbs-container canvas,
-#stereoCarousel:fullscreen .ana-ready {
-  max-height: 100vh !important;
-}
-
 .caption-tag{
   font-size:.8rem; padding:.25rem .6rem;
   border:1px solid rgba(255,255,255,.25); border-radius:999px;
   background: rgba(255,255,255,.08)
 }
+
+/* Indicadores: área táctil un poco más grande en móvil */
+.carousel-indicators [data-bs-target]{
+  width: .9rem; height: .9rem; border-radius:50%;
+}
+@media (max-width:576px){
+  .carousel-indicators{ margin-bottom:.25rem; }
+  .carousel-indicators [data-bs-target]{ width:1.1rem; height:1.1rem; }
+}
+
+/* Cuando el carrusel está en fullscreen, que ocupe todo y (opcional) ocultar UI extra */
+#stereoCarousel:fullscreen { background:#000; }
+#stereoCarousel:fullscreen .carousel-caption-custom,
+#stereoCarousel:fullscreen .carousel-control-prev,
+#stereoCarousel:fullscreen .carousel-control-next {
+  /* Si quieres ver los controles en fullscreen, comenta estas tres líneas */
+  display: none !important;
+}
+#stereoCarousel:fullscreen .sbs-container img,
+#stereoCarousel:fullscreen .sbs-container canvas,
+#stereoCarousel:fullscreen .ana-ready { max-height: 100vh !important; }
 
 /* Animaciones de texto */
 .fx-letters span{
@@ -111,3 +115,48 @@ footer a{color:#c9d8ff}
 @keyframes rise{to{opacity:1; transform:translateY(0) scale(1)}}
 .fx-fadein{animation: fadein 1s ease .2s both}
 @keyframes fadein{from{opacity:0; transform: translateY(8px)} to{opacity:1; transform:none}}
+
+/* ====== Ajuste de imágenes en cualquier orientación ====== */
+.eye-img,
+.ana-ready,
+.ana-view {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: 70vh;      /* base */
+  object-fit: contain;   /* no se deforman */
+  border-radius: .75rem;
+}
+
+/* Más alto en móvil vertical */
+@media (max-width: 576px) {
+  .eye-img, .ana-ready, .ana-view { max-height: 82vh; }
+  #thumbRow{ display:flex; flex-wrap:nowrap; gap:.5rem; overflow-x:auto; padding-bottom:.5rem; }
+  #thumbRow .col-4, #thumbRow .col-sm-3, #thumbRow .col-md-2, #thumbRow .col-lg-2{ flex:0 0 auto; width:28%; }
+}
+
+/* Al girar a horizontal, usa casi toda la altura */
+@media (orientation: landscape) {
+  .eye-img, .ana-ready, .ana-view { max-height: 88vh; }
+}
+
+/* ---------- Modo “inmersivo” (fallback para iOS sin Fullscreen API) ---------- */
+body.immersive { overflow: hidden; }
+body.immersive .navbar,
+body.immersive footer,
+body.immersive #help { display: none !important; }
+
+/* El carrusel ocupa toda la pantalla en inmersivo */
+body.immersive #stereoCarousel {
+  position: fixed; inset: 0; z-index: 9999; background: #000; padding: 0 !important;
+}
+body.immersive #stereoCarousel .carousel-caption-custom { display: none !important; }
+body.immersive #stereoCarousel .eye-img,
+body.immersive #stereoCarousel .ana-ready,
+body.immersive #stereoCarousel .ana-view { max-height: 100vh !important; }
+
+/* Pequeña mejora visual al pasar el dedo por thumbnails */
+.thumb{ transition: transform .15s ease; }
+.thumb:hover{ transform: translateY(-2px) scale(1.02); }
