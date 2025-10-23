@@ -160,3 +160,11 @@ body.immersive #stereoCarousel .ana-view { max-height: 100vh !important; }
 /* Pequeña mejora visual al pasar el dedo por thumbnails */
 .thumb{ transition: transform .15s ease; }
 .thumb:hover{ transform: translateY(-2px) scale(1.02); }
+
+/* Mostrar manita al pasar por las imágenes clicables */
+.tap-fullscreen { cursor: pointer; }
+
+/* Aumenta un poco el área táctil en móvil para indicadores */
+@media (max-width:576px){
+  .carousel-indicators [data-bs-target]{ width:1.1rem; height:1.1rem; }
+}

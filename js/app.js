@@ -1,7 +1,7 @@
 // =========================
 // js/app.js — SBS por slide (L y R separados) + Anaglifo (ready/Canvas)
 // Auto-slide 10s • Fullscreen del carrusel (Android/desktop) • Modo inmersivo iOS
-// Tap en imagen = entrar/salir
+// Tap en imagen = entrar/salir (con detector de swipe)
 // =========================
 
 // 1) Configura aquí tus 15 sets (cada uno con L, R y opcional ANA listo)
@@ -30,7 +30,8 @@ const carousel   = new bootstrap.Carousel(carouselEl, {
   interval: 10000,   // auto-advance cada 10 s
   ride: 'carousel',
   pause: 'hover',
-  wrap: true
+  wrap: true,
+  touch: true
 });
 const inner      = document.getElementById('carouselInner');
 const thumbRow   = document.getElementById('thumbRow');
@@ -82,7 +83,8 @@ function makeEyeSlide({setIndex, eye, eyeSrc, mateSrc, ana, active}){
 
   const coreHTML = `
     <div class="sbs-container" data-set="${setIndex}" data-eye="${eye}">
-      <img class="eye-img" src="${eyeSrc}" alt="${items[setIndex].title} (${eye})" loading="lazy" />
+      <img class="eye-img tap-fullscreen" src="${eyeSrc}" alt="${items[setIndex].title} (${eye})"
+           loading="lazy" role="button" tabindex="0" />
       <img class="left-src"  src="${items[setIndex].left}"  alt="src L" loading="lazy" style="display:none" />
       <img class="right-src" src="${items[setIndex].right}" alt="src R" loading="lazy" style="display:none" />
       ${ana ? `<img src="${ana}" alt="${items[setIndex].title} (Anaglifo listo)" class="ana-ready" style="display:none" loading="lazy" />` : ''}
@@ -190,20 +192,50 @@ function onKeyDown(e){
   const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   if (typing) return;
 
-  if(['ArrowLeft','ArrowRight','KeyF','KeyA','KeyS'].includes(e.code)) e.preventDefault();
+  if(['ArrowLeft','ArrowRight','KeyF','KeyA','KeyS','Enter','Space'].includes(e.code)) e.preventDefault();
   if(e.code === 'ArrowLeft')  carousel.prev();
   if(e.code === 'ArrowRight') carousel.next();
-  if(e.code === 'KeyF')       toggleFullscreen();
+  if(e.code === 'KeyF' || e.code === 'Enter' || e.code === 'Space') toggleFullscreen();
   if(e.code === 'KeyA')       setMode('anaglyph');
   if(e.code === 'KeyS')       setMode('sbs');
 }
 window.addEventListener('keydown', onKeyDown, true);
 
-// Tap en la imagen activa para entrar/salir de fullscreen en móvil
+// ===== Tap/Click robusto para fullscreen =====
+let touchStartX = 0, touchStartY = 0, touchStartT = 0;
+const TAP_MAX_DIST = 12;   // px
+const TAP_MAX_TIME = 300;  // ms
+
+function isTap(sx, sy, st, ex, ey, et){
+  const dx = Math.abs(ex - sx);
+  const dy = Math.abs(ey - sy);
+  const dt = et - st;
+  return dx <= TAP_MAX_DIST && dy <= TAP_MAX_DIST && dt <= TAP_MAX_TIME;
+}
+
+// Delegado: click/tap sobre imagen o canvas → fullscreen
 inner.addEventListener('click', (e) => {
   const onImg = e.target.closest('.eye-img, .ana-ready, .ana-view');
   if (onImg) toggleFullscreen();
 });
+
+// Soporte táctil (iOS Safari distingue mejor así)
+inner.addEventListener('touchstart', (e) => {
+  const t = e.changedTouches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  touchStartT = Date.now();
+}, {passive:true});
+
+inner.addEventListener('touchend', (e) => {
+  const t = e.changedTouches[0];
+  const onImg = document.elementFromPoint(t.clientX, t.clientY)?.closest('.eye-img, .ana-ready, .ana-view');
+  if(!onImg) return;
+  if(isTap(touchStartX, touchStartY, touchStartT, t.clientX, t.clientY, Date.now())){
+    e.preventDefault();
+    toggleFullscreen();
+  }
+}, {passive:false});
 
 // Enfoca el elemento fullscreen para flechas y recalcula vh
 document.addEventListener('fullscreenchange', () => {
